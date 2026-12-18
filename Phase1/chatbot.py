@@ -3,9 +3,13 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 REGION = "ap-southeast-2"
 MODEL_ID = "amazon.nova-micro-v1:0"
-SYSTEM_PROMPT=    "You are a tutor for a beginner learning AWS. Answer in two sentences or less. " \
-"If you don't know the answer, say 'I don't know.'"
-
+SYSTEM_PROMPT = (
+    "You are a friendly tutor for a beginner learning AWS. "
+    "The user may tell you things about themselves, such as their name. "
+    "Remember these details and use them when the user asks. "
+    "Answer in two sentences or less. "
+    "If you don't know the answer to an AWS question, say 'I don't know.'"
+)
 
 # Approximate prices in dollars per 1,000 tokens
 INPUT_PRICE = 0.000035
@@ -26,27 +30,40 @@ while True:
     if user_text == "":
         continue
 
-    # TODO 1: add the user's message to the messages list
+    # Add the user's message to the history
     messages.append({"role": "user", "content": [{"text": user_text}]})
+
     try:
-        response = client.converse(
+        response = client.converse_stream(
             modelId=MODEL_ID,
             system=[{"text": SYSTEM_PROMPT}],
             messages=messages,
             inferenceConfig={"maxTokens": 200, "temperature": 0.5},
         )
+
+        full_text = ""
+        input_tokens = 0
+        output_tokens = 0
+
+        print("Bot: ", end="", flush=True)
+        for event in response["stream"]:
+            if "contentBlockDelta" in event:
+                piece = event["contentBlockDelta"]["delta"]["text"]
+                print(piece, end="", flush=True)
+                full_text = full_text + piece
+            elif "metadata" in event:
+                input_tokens = event["metadata"]["usage"]["inputTokens"]
+                output_tokens = event["metadata"]["usage"]["outputTokens"]
+        print()
+
     except (BotoCoreError, ClientError) as error:
+        print()
         print("Call failed:", error)
-        messages.pop()  # remove the last user message if the call fails
+        messages.pop()
         continue
 
+    messages.append({"role": "assistant", "content": [{"text": full_text}]})
 
-    messages.append(response["output"]["message"])
-
-    print("Bot:", response["output"]["message"]["content"][0]["text"])
-
-    input_tokens = response["usage"]["inputTokens"]
-    output_tokens = response["usage"]["outputTokens"]
     cost = (input_tokens * INPUT_PRICE + output_tokens * OUTPUT_PRICE) / 1000
     total_cost = total_cost + cost
 
