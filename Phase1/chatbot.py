@@ -3,6 +3,9 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 REGION = "ap-southeast-2"
 MODEL_ID = "amazon.nova-micro-v1:0"
+SYSTEM_PROMPT=    "You are a tutor for a beginner learning AWS. Answer in two sentences or less. " \
+"If you don't know the answer, say 'I don't know.'"
+
 
 # Approximate prices in dollars per 1,000 tokens
 INPUT_PRICE = 0.000035
@@ -28,6 +31,7 @@ while True:
     try:
         response = client.converse(
             modelId=MODEL_ID,
+            system=[{"text": SYSTEM_PROMPT}],
             messages=messages,
             inferenceConfig={"maxTokens": 200},
         )
