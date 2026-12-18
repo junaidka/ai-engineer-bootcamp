@@ -33,7 +33,7 @@ while True:
             modelId=MODEL_ID,
             system=[{"text": SYSTEM_PROMPT}],
             messages=messages,
-            inferenceConfig={"maxTokens": 200},
+            inferenceConfig={"maxTokens": 200, "temperature": 0.5},
         )
     except (BotoCoreError, ClientError) as error:
         print("Call failed:", error)
