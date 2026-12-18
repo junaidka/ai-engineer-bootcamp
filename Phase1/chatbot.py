@@ -1,4 +1,5 @@
 import boto3
+from botocore.exceptions import BotoCoreError, ClientError
 
 REGION = "ap-southeast-2"
 MODEL_ID = "amazon.nova-micro-v1:0"
@@ -24,12 +25,17 @@ while True:
 
     # TODO 1: add the user's message to the messages list
     messages.append({"role": "user", "content": [{"text": user_text}]})
+    try:
+        response = client.converse(
+            modelId=MODEL_ID,
+            messages=messages,
+            inferenceConfig={"maxTokens": 200},
+        )
+    except (BotoCoreError, ClientError) as error:
+        print("Call failed:", error)
+        messages.pop()  # remove the last user message if the call fails
+        continue
 
-    response = client.converse(
-        modelId=MODEL_ID,
-        messages=messages,
-        inferenceConfig={"maxTokens": 200},
-    )
 
     messages.append(response["output"]["message"])
 
@@ -37,7 +43,7 @@ while True:
 
     input_tokens = response["usage"]["inputTokens"]
     output_tokens = response["usage"]["outputTokens"]
-    cost = (input_togit kens * INPUT_PRICE + output_tokens * OUTPUT_PRICE) / 1000
+    cost = (input_tokens * INPUT_PRICE + output_tokens * OUTPUT_PRICE) / 1000
     total_cost = total_cost + cost
 
     print(f"[in: {input_tokens}, out: {output_tokens}, total: ${total_cost:.6f}]")
