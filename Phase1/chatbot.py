@@ -3,6 +3,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 REGION = "ap-southeast-2"
 MODEL_ID = "amazon.nova-micro-v1:0"
+MAX_MESSAGES = 20
 SYSTEM_PROMPT = (
     "You are a friendly tutor for a beginner learning AWS. "
     "The user may tell you things about themselves, such as their name. "
@@ -63,6 +64,7 @@ while True:
         continue
 
     messages.append({"role": "assistant", "content": [{"text": full_text}]})
+    messages = messages[-MAX_MESSAGES:]  # Keep only the last MAX_MESSAGES messages
 
     cost = (input_tokens * INPUT_PRICE + output_tokens * OUTPUT_PRICE) / 1000
     total_cost = total_cost + cost
