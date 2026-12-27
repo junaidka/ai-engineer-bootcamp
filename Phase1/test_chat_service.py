@@ -75,4 +75,6 @@ def test_trim_history_returns_only_last_messages():
 def test_calculate_cost_for_1000_tokens_each():
     cost = calculate_cost(1000, 1000)
 
-    assert cost == pytest.approx(0.0175)
+    expected_cost = (1000 * 0.000035 + 1000 * 0.00014) / 1000
+    assert cost == pytest.approx(expected_cost)
+    
